@@ -34,8 +34,8 @@ jobs:
 
       - name: Install module
         run: |
-          mkdir -p lampac/Modules/AniLibertyFix
-          cp -r module/. lampac/Modules/AniLibertyFix/
+          mkdir -p lampac/Modules/OnlineAnime/AniLibertyFix
+          cp -r module/. lampac/Modules/OnlineAnime/AniLibertyFix/
 
       - name: Build
-        run: dotnet build lampac/Modules/AniLibertyFix/AniLibertyFix.csproj -c Release
+        run: dotnet build lampac/Modules/OnlineAnime/AniLibertyFix/AniLibertyFix.csproj -c Release
