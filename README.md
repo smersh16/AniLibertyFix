@@ -1,35 +1,32 @@
-# AniLiberty
+# AniLibertyFix
 
-Онлайн-источник **AniLiberty** по API **`https://api.anilibria.app`** (имя секции в коде **`AniLiberty`**).
+Модуль онлайн-источника AniLiberty для Lampac.
+
+- API: `https://api.anilibria.app`
+- Namespace: `AniLibertyFix`
+- Конфигурационная секция: `AniLibertyFix`
+- ID балансера и глобального поиска: `anilibertyfix`
 
 ## Интерфейс
 
-**`IModuleLoaded`**, **`IModuleOnline`**.
+Реализует `IModuleLoaded` и `IModuleOnline`. Модуль подключается только для аниме (`args.isanime`).
 
-## Условие (`Invoke`)
-
-Только **`args.isanime`**. Пункт: плагин **`aniliberty`**, имя **`AniLiberty`**.
-
-## Глобальный поиск
-
-**`with_search.Add("aniliberty")`**.
-
-## Конфигурация
-
-Секция в `init.conf`: **`AniLiberty`** (`OnlinesSettings`).
-
-По умолчанию: **`displayindex = 110`**, **`stream_access = apk,cors,web`**, **`httpversion = 2`**.
-
-## Подпись качества
-
-**`OnlineApiQuality`**: при **`e.balanser == "aniliberty"`** → **` ~ 1080p`**.
-
-## HTTP
+## Маршрут
 
 | Маршрут | Назначение |
-|---------|------------|
-| **`lite/aniliberty`** | Основная выдача. |
+|---|---|
+| `/lite/anilibertyfix` | Поиск релизов и получение списка серий |
+
+## Настройки по умолчанию
+
+- `displayindex = 110`
+- `stream_access = apk,cors,web`
+- `httpversion = 2`
 
 ## Файлы
 
-**`ModInit.cs`**, **`Controller.cs`**, **`OnlineApi.cs`**, **`Model.cs`**.
+- `AniLibertyFix.csproj`
+- `Controller.cs`
+- `ModInit.cs`
+- `Model.cs`
+- `manifest.json`

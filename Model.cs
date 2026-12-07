@@ -1,4 +1,4 @@
-namespace AniLiberty;
+namespace AniLibertyFix;
 
 public class Name
 {

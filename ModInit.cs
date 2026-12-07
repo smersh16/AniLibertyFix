@@ -8,7 +8,7 @@ using Shared.Services;
 using System.Collections.Generic;
 using Shared;
 
-namespace AniLiberty;
+namespace AniLibertyFix;
 
 public class ModInit : IModuleLoaded, IModuleOnline
 {
@@ -21,13 +21,13 @@ public class ModInit : IModuleLoaded, IModuleOnline
 
         return new List<ModuleOnlineItem>()
         {
-            new(conf, "aniliberty", "AniLiberty")
+            new(conf, "anilibertyfix", "AniLibertyFix")
         };
     }
 
     public void Loaded(InitspaceModel baseconf)
     {
-        CoreInit.conf.online.with_search.Add("aniliberty");
+        CoreInit.conf.online.with_search.Add("anilibertyfix");
 
         updateConf();
         EventListener.UpdateInitFile += updateConf;
@@ -42,7 +42,7 @@ public class ModInit : IModuleLoaded, IModuleOnline
 
     void updateConf()
     {
-        conf = ModuleInvoke.Init("AniLiberty", new OnlinesSettings("AniLiberty", "https://api.anilibria.app")
+        conf = ModuleInvoke.Init("AniLibertyFix", new OnlinesSettings("AniLibertyFix", "https://api.anilibria.app")
         {
             displayindex = 110,
             stream_access = "apk,cors,web",
@@ -52,6 +52,6 @@ public class ModInit : IModuleLoaded, IModuleOnline
 
     string onlineApiQuality(EventOnlineApiQuality e)
     {
-        return e.balanser == "aniliberty" ? " ~ 1080p" : null;
+        return e.balanser == "anilibertyfix" ? " ~ 1080p" : null;
     }
 }

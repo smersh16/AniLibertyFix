@@ -13,13 +13,13 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Web;
 
-namespace AniLiberty;
+namespace AniLibertyFix;
 
-public class AniLibertyController : BaseOnlineController
+public class AniLibertyFixController : BaseOnlineController
 {
     static readonly HttpClient http2Client = FriendlyHttp.CreateHttp2Client();
 
-    public AniLibertyController() : base(ModInit.conf)
+    public AniLibertyFixController() : base(ModInit.conf)
     {
         requestInitialization += () =>
         {
@@ -29,7 +29,7 @@ public class AniLibertyController : BaseOnlineController
     }
 
     [HttpGet, Staticache(manually: true)]
-    [Route("lite/aniliberty")]
+    [Route("lite/anilibertyfix")]
     async public Task<ActionResult> Index(string title, short year, string releases, bool rjson = false, bool similar = false, string source = null, string id = null)
     {
         if (await IsRequestBlocked(rch: true))
@@ -37,7 +37,8 @@ public class AniLibertyController : BaseOnlineController
 
         if (string.IsNullOrEmpty(releases) && !string.IsNullOrEmpty(source) && !string.IsNullOrEmpty(id))
         {
-            if (source.Equals("aniLiberty", StringComparison.OrdinalIgnoreCase))
+            if (source.Equals("aniLiberty", StringComparison.OrdinalIgnoreCase) ||
+                source.Equals("aniLibertyFix", StringComparison.OrdinalIgnoreCase))
                 releases = id;
         }
 
@@ -49,7 +50,7 @@ public class AniLibertyController : BaseOnlineController
                 return OnError();
 
         rhubFallback:
-            var cache = await InvokeCacheResult<List<(string title, string year, int releases, string cover)>>($"aniliberty:search:{title}:{similar}", TimeSpan.FromHours(4), async e =>
+            var cache = await InvokeCacheResult<List<(string title, string year, int releases, string cover)>>($"anilibertyfix:search:{title}:{similar}", TimeSpan.FromHours(4), async e =>
             {
                 var search = await httpHydra.Get<List<SearchItem>>($"{init.host}/api/v1/app/search/releases?query={HttpUtility.UrlEncode(title)}");
 
@@ -93,7 +94,7 @@ public class AniLibertyController : BaseOnlineController
                 goto rhubFallback;
 
             if (!similar && cache.Value != null && cache.Value.Count == 1)
-                return LocalRedirect(accsArgs($"/lite/aniliberty?rjson={rjson}&title={HttpUtility.UrlEncode(title)}&releases={cache.Value.First().releases}"));
+                return LocalRedirect(accsArgs($"/lite/anilibertyfix?rjson={rjson}&title={HttpUtility.UrlEncode(title)}&releases={cache.Value.First().releases}"));
 
             return ContentTpl(cache, () =>
             {
@@ -105,7 +106,7 @@ public class AniLibertyController : BaseOnlineController
                         res.title,
                         res.year,
                         string.Empty,
-                        $"{host}/lite/aniliberty?rjson={rjson}&title={HttpUtility.UrlEncode(title)}&releases={res.releases}",
+                        $"{host}/lite/anilibertyfix?rjson={rjson}&title={HttpUtility.UrlEncode(title)}&releases={res.releases}",
                         PosterApi.Size(res.cover)
                     );
                 }
@@ -119,7 +120,7 @@ public class AniLibertyController : BaseOnlineController
         {
             #region Серии
         rhubFallback:
-            var cache = await InvokeCacheResult<Release>($"aniliberty:releases:{releases}", 20, async e =>
+            var cache = await InvokeCacheResult<Release>($"anilibertyfix:releases:{releases}", 20, async e =>
             {
                 var root = await httpHydra.Get<Release>($"{init.host}/api/v1/anime/releases/{releases}");
 
