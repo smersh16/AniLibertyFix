@@ -160,6 +160,20 @@ public class AniLibertyFixController : BaseOnlineController
                         streams.Append(HostStreamProxy(f.url), f.quality);
                     }
 
+                    SegmentTpl segments = null;
+
+                    if (episode.opening?.start is int openingStart && episode.opening.stop is int openingStop)
+                    {
+                        segments ??= new SegmentTpl();
+                        segments.skip(openingStart, openingStop);
+                    }
+
+                    if (episode.ending?.start is int endingStart && episode.ending.stop is int endingStop)
+                    {
+                        segments ??= new SegmentTpl();
+                        segments.skip(endingStart, endingStop);
+                    }
+
                     var first = streams.Firts();
                     if (first != null)
                     {
@@ -169,7 +183,8 @@ public class AniLibertyFixController : BaseOnlineController
                             season,
                             number,
                             first.link,
-                            streamquality: streams
+                            streamquality: streams,
+                            segments: segments
                         );
                     }
                 }

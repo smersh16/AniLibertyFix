@@ -29,11 +29,22 @@ public class Episode
 
     public string name { get; set; }
 
+    public EpisodeSegment opening { get; set; }
+
+    public EpisodeSegment ending { get; set; }
+
     public string hls_1080 { get; set; }
 
     public string hls_720 { get; set; }
 
     public string hls_480 { get; set; }
+}
+
+public class EpisodeSegment
+{
+    public int? start { get; set; }
+
+    public int? stop { get; set; }
 }
 
 public class Release
