@@ -1,0 +1,41 @@
+name: Build AniLibertyFix
+
+on:
+  push:
+    branches:
+      - 'test/**'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build against Lampac
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout AniLibertyFix
+        uses: actions/checkout@v4
+        with:
+          path: module
+
+      - name: Checkout Lampac
+        uses: actions/checkout@v4
+        with:
+          repository: lampac-nextgen/lampac
+          path: lampac
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install module
+        run: |
+          mkdir -p lampac/Modules/AniLibertyFix
+          cp -r module/. lampac/Modules/AniLibertyFix/
+
+      - name: Build
+        run: dotnet build lampac/Modules/AniLibertyFix/AniLibertyFix.csproj -c Release
