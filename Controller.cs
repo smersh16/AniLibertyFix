@@ -57,13 +57,11 @@ public class AniLibertyFixController : BaseOnlineController
                 if (search == null || search.Count == 0)
                     return e.Fail("search");
 
-                bool checkName = true;
                 var catalog = new List<(string title, string year, int releases, string cover)>(search.Count);
 
-            retry:
                 foreach (var anime in search)
                 {
-                    if (!checkName || similar ||
+                    if (similar ||
                         SearchNameTo.StartsWith(anime.name?.main, stitle) ||
                         SearchNameTo.StartsWith(anime.name?.english, stitle))
                     {
@@ -77,15 +75,7 @@ public class AniLibertyFixController : BaseOnlineController
                 }
 
                 if (catalog.Count == 0)
-                {
-                    if (checkName && similar == false)
-                    {
-                        checkName = false;
-                        goto retry;
-                    }
-
                     return e.Fail("catalog");
-                }
 
                 return e.Success(catalog);
             });
