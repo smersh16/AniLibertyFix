@@ -25,8 +25,20 @@
 
 ## Файлы
 
-- `AniLibertyFix.csproj`
-- `Controller.cs`
-- `ModInit.cs`
-- `Model.cs`
-- `manifest.json`
+Модуль лежит в подпапке `AniLibertyFix/` (загрузчик `repository.yaml` берёт модуль только из подпапки):
+
+- `AniLibertyFix/AniLibertyFix.csproj`
+- `AniLibertyFix/Controller.cs`
+- `AniLibertyFix/ModInit.cs`
+- `AniLibertyFix/Model.cs`
+- `AniLibertyFix/manifest.json`
+
+## Установка
+
+В `repository.yaml`:
+
+```yaml
+- repository: https://github.com/smersh16/AniLibertyFix
+  modules:
+    - AniLibertyFix
+```
