@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json.Linq;
 using Shared;
 using Shared.Attributes;
 using Shared.Models.Base;
@@ -30,7 +31,7 @@ public class AniLibertyFixController : BaseOnlineController
 
     [HttpGet, Staticache(manually: true)]
     [Route("lite/anilibertyfix")]
-    async public Task<ActionResult> Index(string title, short year, string releases, bool rjson = false, bool similar = false, string source = null, string id = null)
+    async public Task<ActionResult> Index(string title, short year, string releases, bool rjson = false, bool similar = false, string source = null, string id = null, long tmdb_id = 0)
     {
         if (await IsRequestBlocked(rch: true))
             return badInitMsg;
@@ -45,22 +46,30 @@ public class AniLibertyFixController : BaseOnlineController
         if (string.IsNullOrEmpty(releases))
         {
             #region Поиск
+            // id карточки TMDB: tmdb_id, а для карточек источника tmdb — id.
+            long tmdbId = tmdb_id > 0 ? tmdb_id : (string.Equals(source, "tmdb", StringComparison.OrdinalIgnoreCase) && long.TryParse(id, out long idv) ? idv : 0);
             string stitle = SearchNameTo.Convert(title);
             if (stitle == null)
                 return OnError();
 
         rhubFallback:
-            var cache = await InvokeCacheResult<List<(string title, string year, int releases, string cover)>>($"anilibertyfix:search:{title}:{similar}", TimeSpan.FromHours(4), async e =>
+            var cache = await InvokeCacheResult<List<(string title, string year, int releases, string cover)>>($"anilibertyfix:search:{title}:{similar}:{tmdbId}", TimeSpan.FromHours(4), async e =>
             {
                 var search = await httpHydra.Get<List<SearchItem>>($"{init.host}/api/v1/app/search/releases?query={HttpUtility.UrlEncode(title)}");
 
                 if (search == null || search.Count == 0)
                     return e.Fail("search");
 
+                // Франшиза тайтла по MAL ID (модуль TmdbProxyFix, tmdbfix/mal): убирает созвучные чужие аниме.
+                // Нет данных, франшиза обрезана или модуля нет — фильтра нет; «похожие» (similar) не фильтруются.
+                var malSet = similar || tmdbId <= 0 ? null : await GetMalFranchise(tmdbId);
                 var catalog = new List<(string title, string year, int releases, string cover)>(search.Count);
 
                 foreach (var anime in search)
                 {
+                    if (malSet != null && anime.mal?.id is int malId && !malSet.Contains(malId))
+                        continue;
+
                     if (similar ||
                         SearchNameTo.StartsWith(anime.name?.main, stitle) ||
                         SearchNameTo.StartsWith(anime.name?.english, stitle))
@@ -71,6 +80,20 @@ public class AniLibertyFixController : BaseOnlineController
                             img = init.host + cover.src;
 
                         catalog.Add(($"{anime.name?.main} / {anime.name?.english}", anime.year.ToString(), anime.id, img));
+                    }
+                }
+
+                // Фильтр по MAL убрал всё (например, у релиза AniLiberty неверный MAL ID) — повторяем без него.
+                if (catalog.Count == 0 && malSet != null)
+                {
+                    foreach (var anime in search)
+                    {
+                        if (SearchNameTo.StartsWith(anime.name?.main, stitle) ||
+                            SearchNameTo.StartsWith(anime.name?.english, stitle))
+                        {
+                            string img = anime.poster != null ? init.host + anime.poster.src : null;
+                            catalog.Add(($"{anime.name?.main} / {anime.name?.english}", anime.year.ToString(), anime.id, img));
+                        }
                     }
                 }
 
@@ -182,6 +205,34 @@ public class AniLibertyFixController : BaseOnlineController
                 return etpl;
             });
             #endregion
+        }
+    }
+
+    // MAL ID франшизы тайтла из TmdbProxyFix (tmdbfix/mal); null — данных нет или франшиза неполная.
+    static async Task<HashSet<long>> GetMalFranchise(long tmdbId)
+    {
+        try
+        {
+            var json = await Http.Get<JObject>($"http://{CoreInit.conf.listen.localhost}:{CoreInit.conf.listen.port}/tmdbfix/mal?tmdb_id={tmdbId}", timeoutSeconds: 5);
+            if (json == null || json.Value<bool?>("franchise_truncated") == true)
+                return null;
+
+            var set = new HashSet<long>();
+            if (json.Value<long?>("mal_id") is long malId)
+                set.Add(malId);
+
+            if (json["franchise_items"] is JArray items)
+            {
+                foreach (var item in items)
+                    if (item.Value<long?>("mal_id") is long id)
+                        set.Add(id);
+            }
+
+            return set.Count > 0 ? set : null;
+        }
+        catch
+        {
+            return null;
         }
     }
 

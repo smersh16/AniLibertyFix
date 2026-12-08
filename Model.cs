@@ -12,6 +12,11 @@ public class Poster
     public string src { get; set; }
 }
 
+public class Mal
+{
+    public int? id { get; set; }
+}
+
 public class SearchItem
 {
     public int id { get; set; }
@@ -21,6 +26,8 @@ public class SearchItem
     public Name name { get; set; }
 
     public Poster poster { get; set; }
+
+    public Mal mal { get; set; }
 }
 
 public class Episode
