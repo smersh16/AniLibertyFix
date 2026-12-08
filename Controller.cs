@@ -72,7 +72,8 @@ public class AniLibertyFixController : BaseOnlineController
 
                     if (similar ||
                         SearchNameTo.StartsWith(anime.name?.main, stitle) ||
-                        SearchNameTo.StartsWith(anime.name?.english, stitle))
+                        SearchNameTo.StartsWith(anime.name?.english, stitle) ||
+                        AlternativeStartsWith(anime.name?.alternative, stitle))
                     {
                         string img = null;
                         var cover = anime.poster;
@@ -89,7 +90,8 @@ public class AniLibertyFixController : BaseOnlineController
                     foreach (var anime in search)
                     {
                         if (SearchNameTo.StartsWith(anime.name?.main, stitle) ||
-                            SearchNameTo.StartsWith(anime.name?.english, stitle))
+                            SearchNameTo.StartsWith(anime.name?.english, stitle) ||
+                            AlternativeStartsWith(anime.name?.alternative, stitle))
                         {
                             string img = anime.poster != null ? init.host + anime.poster.src : null;
                             catalog.Add(($"{anime.name?.main} / {anime.name?.english}", anime.year.ToString(), anime.id, img));
@@ -133,14 +135,22 @@ public class AniLibertyFixController : BaseOnlineController
         {
             #region Серии
         rhubFallback:
-            var cache = await InvokeCacheResult<Release>($"anilibertyfix:releases:{releases}", 20, async e =>
+            var cache = await InvokeCacheResult<ReleaseData>($"anilibertyfix:releases2:{releases}", 20, async e =>
             {
                 var root = await httpHydra.Get<Release>($"{init.host}/api/v1/anime/releases/{releases}");
 
                 if (root?.episodes == null)
                     return e.Fail("episodes");
 
-                return e.Success(root);
+                int releaseId = root.id;
+                if (releaseId <= 0)
+                    int.TryParse(releases, out releaseId);
+
+                return e.Success(new ReleaseData
+                {
+                    release = root,
+                    season = await GetFranchiseSeason(releaseId, root.type?.value)
+                });
             });
 
             if (IsRhubFallback(cache))
@@ -148,9 +158,13 @@ public class AniLibertyFixController : BaseOnlineController
 
             return ContentTpl(cache, () =>
             {
-                var episodes = cache.Value.episodes;
+                var episodes = cache.Value.release.episodes;
                 var etpl = new EpisodeTpl(episodes.Length);
-                string season = GetSeason(cache.Value);
+
+                // номер сезона по франшизе; если определить не удалось - эвристика по названию/alias
+                string season = cache.Value.season > 0
+                    ? cache.Value.season.ToString()
+                    : GetSeason(cache.Value.release);
 
                 foreach (var episode in episodes)
                 {
@@ -206,6 +220,52 @@ public class AniLibertyFixController : BaseOnlineController
             });
             #endregion
         }
+    }
+
+    static bool IsMainSeries(string type)
+        => string.Equals(type, "TV", StringComparison.OrdinalIgnoreCase);
+
+    // alternative у AniLiberty - одна строка через запятую
+    static bool AlternativeStartsWith(string alternative, string stitle)
+    {
+        if (string.IsNullOrWhiteSpace(alternative))
+            return false;
+
+        return alternative.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Any(a => SearchNameTo.StartsWith(a, stitle));
+    }
+
+    /// <summary>
+    /// Номер сезона = позиция релиза среди TV-релизов франшизы (по sort_order).
+    /// 0 - не определён (нет франшизы, не TV, ошибка запроса).
+    /// </summary>
+    async Task<int> GetFranchiseSeason(int releaseId, string type)
+    {
+        if (releaseId <= 0 || !IsMainSeries(type))
+            return 0;
+
+        try
+        {
+            var franchises = await httpHydra.Get<List<Franchise>>($"{init.host}/api/v1/anime/franchises/release/{releaseId}");
+
+            var items = franchises?
+                .FirstOrDefault(f => f.franchise_releases != null && f.franchise_releases.Any(r => r.release_id == releaseId))?
+                .franchise_releases;
+
+            if (items == null)
+                return 0;
+
+            int number = 0;
+            foreach (var item in items.Where(r => IsMainSeries(r.release?.type?.value)).OrderBy(r => r.sort_order))
+            {
+                number++;
+                if (item.release_id == releaseId)
+                    return number;
+            }
+        }
+        catch { }
+
+        return 0;
     }
 
     // MAL ID франшизы тайтла из TmdbProxyFix (tmdbfix/mal); null — данных нет или франшиза неполная.
